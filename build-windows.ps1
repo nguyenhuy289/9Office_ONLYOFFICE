@@ -60,7 +60,10 @@ if ($Work -match " ") { Fail "Thu muc -Work khong duoc co dau cach: $Work" }
 if ($Work -match "Google Drive|My Drive|OneDrive|Dropbox") { Fail "Thu muc -Work khong duoc nam trong thu muc dong bo: $Work" }
 $drive = (Split-Path -Qualifier $Work).TrimEnd(":")
 $free = [math]::Round((Get-PSDrive $drive).Free / 1GB)
-if ($free -lt 60) { Fail "O $($drive): chi con $free GB trong, can >= 60 GB (doi bang -Work)" } else { Ok "O $($drive): con $free GB" }
+# Lan dau can ~60 GB (ma nguon + build). Da tai ma nguon roi thi chi con can cho file build (~30 GB).
+$need = 60
+if (Test-Path "$Work\core\.git") { $need = 30 }
+if ($free -lt $need) { Fail "O $($drive): chi con $free GB trong, can >= $need GB (doi bang -Work)" } else { Ok "O $($drive): con $free GB (can >= $need GB)" }
 
 # --- Git, Python, Node
 if (Get-Command git -ErrorAction SilentlyContinue) { Ok "Git: $((git --version) -replace 'git version ','')" } else { Fail "Git  ->  https://git-scm.com/download/win" }
