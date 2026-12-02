@@ -141,7 +141,13 @@ if ($Steps -like "*package*") {
             if (Test-Path "$p\ISCC.exe") { $inno = $p; break }
         }
     }
-    if ($inno) { Ok "Inno Setup 6: $inno"; $env:INNOPATH = $inno } else { Fail "Inno Setup 6  ->  https://jrsoftware.org/isdl.php" }
+    if ($inno) {
+        $iv = (Get-Item "$inno\ISCC.exe").VersionInfo.ProductVersion
+        Ok "Inno Setup: $inno ($iv)"
+        $env:INNOPATH = $inno
+        # common.iss dung WizardStyle "dynamic" + WizardImageFileDynamicDark -> can Inno Setup 6.6 tro len
+        if ($iv -and [version]($iv -replace '[^0-9.].*$','') -lt [version]"6.6") { Fail "Inno Setup $iv qua cu, can 6.6 tro len  ->  https://jrsoftware.org/isdl.php (cai de len ban cu)" }
+    } else { Fail "Inno Setup 6  ->  https://jrsoftware.org/isdl.php" }
 }
 
 Write-Host ""

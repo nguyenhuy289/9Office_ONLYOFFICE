@@ -180,6 +180,12 @@ def inno_patches():
         (f, '#define ASCC_REG_REGISTERED_APP_NAME    "ONLYOFFICE Editors"', '#define ASCC_REG_REGISTERED_APP_NAME    "%s Editors"' % P["name"]),
         (f, '#define ASSOC_PROG_ID                   "ASC.Editors"', '#define ASSOC_PROG_ID                   "%s"' % IDS["assoc_prog_id"]),
         (f, '#define ASSOC_APP_FRIENDLY_NAME         "ONLYOFFICE Editors"', '#define ASSOC_APP_FRIENDLY_NAME         "%s Editors"' % P["name"]),
+        # "x64compatible" chi co tu Inno Setup 6.3; upstream lai kiem tra >= 6.0 -> Inno 6.0-6.2 bao loi
+        # "Value of [Setup] section directive ArchitecturesAllowed is invalid".
+        ("desktop-apps/package/inno/common.iss",
+         '#if Ver < EncodeVer(6,0,0) & ARCH == "x64"', '#if Ver < EncodeVer(6,3,0) & ARCH == "x64"'),
+        ("desktop-apps/package/inno/common.iss",
+         '#elif Ver >= EncodeVer(6,0,0) & ARCH == "x64"', '#elif Ver >= EncodeVer(6,3,0) & ARCH == "x64"'),
         # Bat day du tinh nang nhu ban ONLYOFFICE (tieng Anh mac dinh, lien ket DOCXF, giao thuc oo-office)
         ("desktop-apps/package/make_inno.ps1",
          'if ($CompanyName -eq "onlyoffice") {',
@@ -323,6 +329,34 @@ def copy_overlay(work, check, report):
     return bad
 
 
+def inno_languages(work, check, report):
+    """Ngon ngu Inno Setup khong chinh thuc: chep vao package/inno/languages va tro MessagesFile toi do."""
+    src_dir = os.path.join(ROOT, "branding", "inno-languages")
+    names = sorted(f for f in os.listdir(src_dir) if f.endswith((".isl", ".islu")))
+    inno = os.path.join(work, "desktop-apps", "package", "inno")
+    dst_dir = os.path.join(inno, "languages")
+    if not check:
+        os.makedirs(dst_dir, exist_ok=True)
+        for n in names:
+            shutil.copyfile(os.path.join(src_dir, n), os.path.join(dst_dir, n))
+    changed = 0
+    for fn in os.listdir(inno):
+        if not fn.endswith(".iss"):
+            continue
+        p = os.path.join(inno, fn)
+        raw = io.open(p, "rb").read()
+        bom = raw.startswith(b"\xef\xbb\xbf")
+        txt = raw.decode("utf-8-sig")
+        new = txt
+        for n in names:
+            new = new.replace("compiler:Languages\\" + n + ";", "languages\\" + n + ";")
+        if new != txt:
+            changed += 1
+            if not check:
+                io.open(p, "wb").write((b"\xef\xbb\xbf" if bom else b"") + new.encode("utf-8"))
+    report.append(("inno: %d file ngon ngu khong chinh thuc (%d file .iss sua)" % (len(names), changed), True))
+
+
 def write_notice(work, check):
     p = os.path.join(work, "desktop-apps/package/common/license/opensource/9OFFICE-NOTICE.txt")
     txt = (
@@ -363,6 +397,7 @@ def main():
         if st not in ("OK", "DA CO"):
             errors += 1
     regex_patches(work, a.check, report)
+    inno_languages(work, a.check, report)
     write_notice(work, a.check)
 
     for name, st in report:
