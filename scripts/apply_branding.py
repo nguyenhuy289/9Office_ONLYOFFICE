@@ -122,12 +122,26 @@ def cpp_patches():
     ]
 
 
+V8_DLL_FIX = (
+    '    # 9OFFICE-BRANDING: cho phep thieu api-ms-win-*.dll trong Debuggers (SDK moi khong con)\n'
+    '    base.replaceInFileRE("v8/build/vs_toolchain.py", r"(api-ms-win-[\\w.-]+\\.dll[\'\\"]\\s*,\\s*)False", r"\\1True")\n'
+)
+
+
 def build_tools_patches():
     # Tat module tu cap nhat: neu khong, ban 9Office se tu tai ban ONLYOFFICE chinh hang de len.
     return [
         ("build_tools/make.py",
          '    config.extend_option("config", "updmodule")\n',
          '    pass  # %s: tat updmodule, khong tu cap nhat tu may chu ONLYOFFICE\n' % MARK),
+        # V8 8.9 (build/vs_toolchain.py copy_dlls) doi api-ms-win-*.dll trong Windows Kits\10\Debuggers.
+        # Debugging Tools ban moi (SDK 22621/26100, di kem VS 2022) khong con 2 file nay -> gn bao loi
+        # "You must install Windows 10 SDK version 10.0.19041.0 including Debugging Tools".
+        # 2 dll chi dung de chay test cua V8, nen cho phep thieu.
+        ("build_tools/scripts/core_common/modules/v8_89.py",
+         '    base.replaceInFile("v8/build/vs_toolchain.py", replace_src, replace_dst)\n',
+         '    base.replaceInFile("v8/build/vs_toolchain.py", replace_src, replace_dst)\n'
+         + V8_DLL_FIX),
     ]
 
 
