@@ -1,58 +1,118 @@
 <#
   Build bo cai 9Office cho Windows x64.
 
+  Cach chay (PowerShell, duong dan co dau cach thi phai co & va dau ngoac kep):
+    & "G:\duong dan\9Office\build-windows.ps1"
+  hoac:
+    cd "G:\duong dan\9Office"
+    powershell -ExecutionPolicy Bypass -File .\build-windows.ps1
+
   Can cai truoc (mot lan):
     - Git, Python 3.10+ (tick "Add to PATH")
     - Node.js 18+  va  npm install -g grunt-cli
     - Visual Studio 2019 (Desktop development with C++, Windows 10 SDK 10.0.19041)
     - Qt 5.15.2 ban "MSVC 2019 64-bit"  (vd C:\Qt\5.15.2\msvc2019_64)
     - Inno Setup 6
-  O dia trong: >= 60 GB, RAM >= 16 GB. Lan dau build mat vai gio.
+  O dia trong >= 60 GB, RAM >= 16 GB. Lan dau build mat vai gio.
 
-  Chay (PowerShell):
-    .\build-windows.ps1                       # tai ma nguon + branding + build + dong goi
-    .\build-windows.ps1 -Steps brand,make,package
-    .\build-windows.ps1 -QtDir D:\Qt\5.15.2
+  Tham so:
+    -Steps  fetch,brand,make,package (mac dinh tat ca)
+    -Work   thu muc chua ma nguon ONLYOFFICE tai ve (KHONG co dau cach, KHONG nam trong Google Drive)
+    -QtDir  thu muc Qt, vd C:\Qt\5.15.2
+    -CheckOnly  chi kiem tra cong cu, khong build
 #>
 param(
-    [string]$QtDir = "C:\Qt\5.15.2",
+    [string]$QtDir = "",
     [string]$VsVersion = "2019",
     [string]$Steps = "fetch,brand,make,package",
-    [string]$Work = "$PSScriptRoot\work"
+    [string]$Work = "",
+    [switch]$CheckOnly
 )
 
 $ErrorActionPreference = "Stop"
-$missing = @()
+$here = $PSScriptRoot
+$bad = 0
 
-function Need($cmd, $hint) {
-    if (-not (Get-Command $cmd -ErrorAction SilentlyContinue)) { $script:missing += "$cmd  ->  $hint" }
-}
+function Ok($msg)   { Write-Host "  [OK]   $msg" -ForegroundColor Green }
+function Fail($msg) { Write-Host "  [THIEU] $msg" -ForegroundColor Red; $script:bad++ }
+function Warn($msg) { Write-Host "  [!]    $msg" -ForegroundColor Yellow }
 
-Need git    "https://git-scm.com/download/win"
-Need python "https://www.python.org/downloads/windows/"
-Need node   "https://nodejs.org (ban 18 tro len)"
-Need npm    "di kem Node.js"
-if (-not (Test-Path "$QtDir\msvc2019_64\bin\qmake.exe")) {
-    $missing += "Qt  ->  khong thay $QtDir\msvc2019_64\bin\qmake.exe (cai Qt 5.15.2 MSVC 2019 64-bit hoac truyen -QtDir)"
+Write-Host ""
+Write-Host "=== 9Office - kiem tra may build ===" -ForegroundColor Cyan
+Write-Host "  Repo: $here"
+
+# --- Thu muc lam viec: tranh dau cach va Google Drive (60 GB ma nguon se bi dong bo len Drive)
+if (-not $Work) {
+    if ($here -match " " -or $here -match "Google Drive|My Drive|OneDrive|Dropbox") {
+        $Work = "$env:SystemDrive\9office-work"
+        Warn "Repo nam o duong dan co dau cach / thu muc dong bo dam may."
+        Warn "Ma nguon ONLYOFFICE (~60 GB) se tai vao: $Work  (doi bang -Work D:\9office-work)"
+    } else {
+        $Work = Join-Path $here "work"
+    }
 }
+if ($Work -match " ") { Fail "Thu muc -Work khong duoc co dau cach: $Work" }
+if ($Work -match "Google Drive|My Drive|OneDrive|Dropbox") { Fail "Thu muc -Work khong duoc nam trong thu muc dong bo: $Work" }
+$drive = (Split-Path -Qualifier $Work).TrimEnd(":")
+$free = [math]::Round((Get-PSDrive $drive).Free / 1GB)
+if ($free -lt 60) { Fail "O $($drive): chi con $free GB trong, can >= 60 GB (doi bang -Work)" } else { Ok "O $($drive): con $free GB" }
+
+# --- Git, Python, Node
+if (Get-Command git -ErrorAction SilentlyContinue) { Ok "Git: $((git --version) -replace 'git version ','')" } else { Fail "Git  ->  https://git-scm.com/download/win" }
+
+$pyOk = $false
+if (Get-Command python -ErrorAction SilentlyContinue) {
+    try { $pv = (& python --version 2>&1) | Out-String } catch { $pv = "" }
+    if ($pv -match "Python 3\.(\d+)" -and [int]$Matches[1] -ge 8) { Ok "Python: $($pv.Trim())"; $pyOk = $true }
+}
+if (-not $pyOk) { Fail "Python 3  ->  https://www.python.org/downloads/windows/ (tick 'Add python.exe to PATH'; tat alias Microsoft Store neu co)" }
+
+if (Get-Command node -ErrorAction SilentlyContinue) {
+    $nv = (node --version).Trim()
+    if ([int]($nv.TrimStart("v").Split(".")[0]) -ge 18) { Ok "Node.js: $nv" } else { Fail "Node.js $nv qua cu, can 18+" }
+} else { Fail "Node.js 18+  ->  https://nodejs.org" }
+if (Get-Command grunt -ErrorAction SilentlyContinue) { Ok "grunt-cli" } else { Fail "grunt-cli  ->  chay: npm install -g grunt-cli" }
+
+# --- Visual Studio 2019
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-if (-not (Test-Path $vswhere) -or -not (& $vswhere -version "[16.0,17.0)" -property installationPath)) {
-    $missing += "Visual Studio 2019  ->  cai workload 'Desktop development with C++'"
+$vs = $null
+if (Test-Path $vswhere) { $vs = & $vswhere -version "[16.0,17.0)" -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Select-Object -First 1 }
+if ($vs) { Ok "Visual Studio 2019: $vs" } else { Fail "Visual Studio 2019 + workload 'Desktop development with C++'  ->  https://aka.ms/vs/16/release/vs_community.exe" }
+
+# --- Qt 5.15.x msvc2019_64
+if (-not $QtDir) {
+    $cand = Get-ChildItem "$env:SystemDrive\Qt" -Directory -Filter "5.15*" -ErrorAction SilentlyContinue |
+            Where-Object { Test-Path "$($_.FullName)\msvc2019_64\bin\qmake.exe" } | Sort-Object Name -Descending | Select-Object -First 1
+    if ($cand) { $QtDir = $cand.FullName } else { $QtDir = "C:\Qt\5.15.2" }
 }
+if (Test-Path "$QtDir\msvc2019_64\bin\qmake.exe") { Ok "Qt: $QtDir\msvc2019_64" } else { Fail "Qt 5.15.2 'MSVC 2019 64-bit'  ->  khong thay $QtDir\msvc2019_64\bin\qmake.exe (cai qua Qt Online Installer, hoac truyen -QtDir)" }
+
+# --- Inno Setup 6 (chi can khi dong goi)
 if ($Steps -like "*package*") {
-    $inno = Get-ItemProperty "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1" -ErrorAction SilentlyContinue
-    if (-not $inno) { $missing += "Inno Setup 6  ->  https://jrsoftware.org/isdl.php" }
-}
-if ((Get-Command npm -ErrorAction SilentlyContinue) -and -not ((npm list -g --depth=0) -match "grunt-cli")) {
-    $missing += "grunt-cli  ->  npm install -g grunt-cli"
+    $inno = $null
+    foreach ($k in "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1",
+                   "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1") {
+        $p = (Get-ItemProperty $k -ErrorAction SilentlyContinue)."Inno Setup: App Path"
+        if ($p -and (Test-Path "$p\ISCC.exe")) { $inno = $p; break }
+    }
+    if (-not $inno) {
+        foreach ($p in "${env:ProgramFiles(x86)}\Inno Setup 6", "$env:ProgramFiles\Inno Setup 6", "$env:LOCALAPPDATA\Programs\Inno Setup 6") {
+            if (Test-Path "$p\ISCC.exe") { $inno = $p; break }
+        }
+    }
+    if ($inno) { Ok "Inno Setup 6: $inno"; $env:INNOPATH = $inno } else { Fail "Inno Setup 6  ->  https://jrsoftware.org/isdl.php" }
 }
 
-if ($missing.Count) {
-    Write-Host "`nThieu cong cu:" -ForegroundColor Red
-    $missing | ForEach-Object { Write-Host "  - $_" }
+Write-Host ""
+if ($bad) {
+    Write-Host "Thieu $bad muc o tren. Cai xong roi chay lai script nay." -ForegroundColor Red
     exit 1
 }
+Write-Host "May build du cong cu." -ForegroundColor Green
+if ($CheckOnly) { exit 0 }
 
-python "$PSScriptRoot\scripts\build.py" --work $Work --steps $Steps --qt-dir $QtDir --vs-version $VsVersion
-if ($LastExitCode -ne 0) { exit $LastExitCode }
-Write-Host "`nXong. Bo cai nam trong thu muc dist\" -ForegroundColor Green
+Write-Host "Bat dau build: steps=$Steps  work=$Work" -ForegroundColor Cyan
+Write-Host "(lan dau: tai ~10 GB ma nguon + bien dich, mat vai gio)`n"
+& python "$here\scripts\build.py" --work "$Work" --steps $Steps --qt-dir "$QtDir" --vs-version $VsVersion
+if ($LastExitCode -ne 0) { Write-Host "`nBuild loi (ma $LastExitCode). Gui anh/log dong loi cuoi cho Claude." -ForegroundColor Red; exit $LastExitCode }
+Write-Host "`nXong. Bo cai nam trong: $here\dist" -ForegroundColor Green

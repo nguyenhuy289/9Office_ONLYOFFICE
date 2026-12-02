@@ -43,10 +43,16 @@ Cài một lần:
 Máy cần ổ đĩa trống từ 60 GB và RAM từ 16 GB. Lần build đầu mất vài giờ.
 
 ```powershell
-git clone https://github.com/nguyenhuy289/9Office_ONLYOFFICE.git
-cd 9Office_ONLYOFFICE
-.\build-windows.ps1
+git clone https://github.com/nguyenhuy289/9Office_ONLYOFFICE.git C:\9Office
+cd C:\9Office
+powershell -ExecutionPolicy Bypass -File .\build-windows.ps1 -CheckOnly   # chỉ kiểm tra máy
+powershell -ExecutionPolicy Bypass -File .\build-windows.ps1              # build thật
 ```
+
+Lưu ý khi gõ lệnh PowerShell:
+- Đường dẫn có dấu cách phải để trong ngoặc kép, và muốn chạy thì thêm `&` phía trước: `& "G:\Google Drive\...\build-windows.ps1"`. Chỉ gõ chuỗi trong ngoặc kép thì PowerShell chỉ in lại chuỗi đó, không chạy gì.
+- `cd` vào thư mục có dấu cách cũng phải có ngoặc kép: `cd "G:\Google Drive\..."`.
+- Không để mã nguồn tải về (`work`) nằm trong Google Drive/OneDrive: ~60 GB sẽ bị đồng bộ lên mạng. Nếu repo nằm trong Google Drive, script tự chuyển `work` sang `C:\9office-work` (đổi bằng `-Work D:\9office-work`).
 
 Bộ cài nằm ở `dist\9Office-DesktopEditors-9.4.1.22-x64.exe`.
 
