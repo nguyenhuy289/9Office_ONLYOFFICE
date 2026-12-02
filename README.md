@@ -91,12 +91,27 @@ Muốn dùng đúng file logo 9pos gốc thay cho logo vẽ bằng script: thay 
 
 Giữ nguyên: toàn bộ tính năng soạn thảo, `LICENSE.txt` gốc của ONLYOFFICE, mọi thông báo bản quyền Ascensio System SIA, tên định dạng "ONLYOFFICE Form" (tên định dạng file), kết nối tới các dịch vụ đám mây (ONLYOFFICE, Nextcloud, ownCloud).
 
+## Mã nguồn đầy đủ của bản phát hành
+
+Mỗi bản 9Office phát hành kèm mã nguồn đầy đủ (ONLYOFFICE đã sửa + thư viện bên thứ ba) ở trang
+[Releases](https://github.com/nguyenhuy289/9Office_ONLYOFFICE/releases), chia thành nhiều phần `.001`, `.002`… vì GitHub giới hạn 2 GB mỗi file.
+
+Tải hết các phần về cùng một thư mục rồi ghép lại:
+
+```bat
+copy /b 9Office-source-9.4.1.22.tar.gz.001+9Office-source-9.4.1.22.tar.gz.002+9Office-source-9.4.1.22.tar.gz.003 9Office-source-9.4.1.22.tar.gz
+```
+
+Trên Linux/macOS: `cat 9Office-source-9.4.1.22.tar.gz.* > 9Office-source-9.4.1.22.tar.gz`.
+
+Ngoài ra có thể tự dựng lại đúng mã nguồn này bằng `python scripts/build.py --steps fetch,brand` (tải ONLYOFFICE tag `v9.4.1.22` rồi áp các thay đổi trong repo này).
+
 ## Nghĩa vụ giấy phép khi cài cho khách
 
 ONLYOFFICE dùng AGPLv3 kèm điều khoản bổ sung (xem `LICENSE-ONLYOFFICE.txt`). Từ v9.4.0 không còn điều khoản bắt giữ logo ONLYOFFICE. Script đã làm sẵn phần kỹ thuật. Phần còn lại anh phải tự làm:
 
 - [ ] **Chuyển repo này sang public** trước khi cài 9Office cho khách. Hiện repo đang private.
-- [ ] Mỗi bản phát hành: chạy `python scripts/pack_source.py` và đưa file `.tar.gz` lên GitHub Releases cùng file `.exe`.
+- [ ] Mỗi bản phát hành: chạy `python scripts/pack_source.py`, rồi `python scripts/split_file.py dist/9Office-source-<phiên bản>.tar.gz`, và đưa các phần `.001`, `.002`… lên GitHub Releases cùng file `9Office_Setup.exe`.
 - [ ] Không xóa các dòng ghi công ONLYOFFICE, `LICENSE.txt`, `9OFFICE-NOTICE.txt`.
 - [ ] Không dùng logo ONLYOFFICE, không dùng "ONLYOFFICE" làm tên sản phẩm hay tên quảng cáo. Nên cân nhắc đổi tên repo thành `9Office` cho gọn.
 - [ ] Ghi mỗi lần sửa vào `CHANGELOG.md` (điều khoản bổ sung yêu cầu ghi ngày sửa đổi).
