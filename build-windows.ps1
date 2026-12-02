@@ -63,6 +63,7 @@ $free = [math]::Round((Get-PSDrive $drive).Free / 1GB)
 # Lan dau can ~60 GB (ma nguon + build). Da tai ma nguon roi thi chi con can cho file build (~30 GB).
 $need = 60
 if (Test-Path "$Work\core\.git") { $need = 30 }
+if ($Steps -notmatch "fetch|make") { $need = 3 }   # chi branding/dong goi: vai GB la du
 if ($free -lt $need) { Fail "O $($drive): chi con $free GB trong, can >= $need GB (doi bang -Work)" } else { Ok "O $($drive): con $free GB (can >= $need GB)" }
 
 # --- Git, Python, Node
@@ -128,26 +129,39 @@ if (-not $QtDir) {
 }
 if (Test-Path "$QtDir\msvc2019_64\bin\qmake.exe") { Ok "Qt: $QtDir\msvc2019_64" } else { Fail "Qt 5.15.2 'MSVC 2019 64-bit'  ->  khong thay $QtDir\msvc2019_64\bin\qmake.exe (cai qua Qt Online Installer, hoac truyen -QtDir)" }
 
-# --- Inno Setup 6 (chi can khi dong goi)
+# --- Inno Setup 6.6+ hoac 7 (chi can khi dong goi). Co the cai nhieu ban song song -> chon ban moi nhat.
 if ($Steps -like "*package*") {
-    $inno = $null
-    foreach ($k in "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1",
-                   "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1") {
-        $p = (Get-ItemProperty $k -ErrorAction SilentlyContinue)."Inno Setup: App Path"
-        if ($p -and (Test-Path "$p\ISCC.exe")) { $inno = $p; break }
-    }
-    if (-not $inno) {
-        foreach ($p in "${env:ProgramFiles(x86)}\Inno Setup 6", "$env:ProgramFiles\Inno Setup 6", "$env:LOCALAPPDATA\Programs\Inno Setup 6") {
-            if (Test-Path "$p\ISCC.exe") { $inno = $p; break }
+    $cands = @()
+    foreach ($n in "Inno Setup 7_is1", "Inno Setup 6_is1") {
+        foreach ($root in "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall",
+                          "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall",
+                          "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall") {
+            $r = Get-ItemProperty "$root\$n" -ErrorAction SilentlyContinue
+            if ($r) {
+                $p = "$($r.'Inno Setup: App Path')".TrimEnd('\')
+                if ($p -and (Test-Path "$p\ISCC.exe")) { $cands += [pscustomobject]@{ Path = $p; Ver = "$($r.DisplayVersion)" } }
+            }
         }
     }
-    if ($inno) {
-        $iv = (Get-Item "$inno\ISCC.exe").VersionInfo.ProductVersion
-        Ok "Inno Setup: $inno ($iv)"
-        $env:INNOPATH = $inno
+    foreach ($p in "$env:ProgramFiles\Inno Setup 7", "${env:ProgramFiles(x86)}\Inno Setup 7", "$env:LOCALAPPDATA\Programs\Inno Setup 7",
+                   "${env:ProgramFiles(x86)}\Inno Setup 6", "$env:ProgramFiles\Inno Setup 6", "$env:LOCALAPPDATA\Programs\Inno Setup 6") {
+        if ((Test-Path "$p\ISCC.exe") -and -not ($cands | Where-Object { $_.Path -eq $p })) {
+            $guess = "6.0"
+            if ($p -like "*Inno Setup 7*") { $guess = "7.0" }
+            $cands += [pscustomobject]@{ Path = $p; Ver = $guess }
+        }
+    }
+    function InnoVer($v) { try { [version](("$v" -replace '[^0-9.].*$', '').Trim('.')) } catch { [version]"0.0" } }
+    $best = $cands | Sort-Object { InnoVer $_.Ver } -Descending | Select-Object -First 1
+    if (-not $best) {
+        Fail "Inno Setup 6.6+ hoac 7  ->  https://jrsoftware.org/isdl.php"
+    } elseif ((InnoVer $best.Ver) -lt [version]"6.6") {
         # common.iss dung WizardStyle "dynamic" + WizardImageFileDynamicDark -> can Inno Setup 6.6 tro len
-        if ($iv -and [version]($iv -replace '[^0-9.].*$','') -lt [version]"6.6") { Fail "Inno Setup $iv qua cu, can 6.6 tro len  ->  https://jrsoftware.org/isdl.php (cai de len ban cu)" }
-    } else { Fail "Inno Setup 6  ->  https://jrsoftware.org/isdl.php" }
+        Fail "Inno Setup $($best.Ver) tai $($best.Path) qua cu, can 6.6 tro len  ->  https://jrsoftware.org/isdl.php"
+    } else {
+        Ok "Inno Setup $($best.Ver): $($best.Path)"
+        $env:INNOPATH = $best.Path
+    }
 }
 
 Write-Host ""
