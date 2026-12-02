@@ -77,7 +77,12 @@ if (Get-Command grunt -ErrorAction SilentlyContinue) { Ok "grunt-cli" } else { F
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
 $vs = $null
 if (Test-Path $vswhere) { $vs = & $vswhere -version "[16.0,17.0)" -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Select-Object -First 1 }
-if ($vs) { Ok "Visual Studio 2019: $vs" } else { Fail "Visual Studio 2019 + workload 'Desktop development with C++'  ->  https://aka.ms/vs/16/release/vs_community.exe" }
+if ($vs) { Ok "Visual Studio 2019: $vs" } else {
+    $vs22 = $null
+    if (Test-Path $vswhere) { $vs22 = & $vswhere -version "[17.0,18.0)" -property installationPath | Select-Object -First 1 }
+    if ($vs22) { Warn "Co Visual Studio 2022 ($vs22) nhung build_tools cua ONLYOFFICE 9.4 chi chay voi VS 2019 (V8, ICU, Boost, CMake deu co dinh 2019). Cai VS 2019 song song, khong anh huong VS 2022." }
+    Fail "Visual Studio 2019 Community + workload 'Desktop development with C++'  ->  winget install --id Microsoft.VisualStudio.2019.Community -e --override `"--add Microsoft.VisualStudio.Workload.NativeDesktop --add Microsoft.VisualStudio.Component.Windows10SDK.19041 --includeRecommended --passive --norestart`""
+}
 
 # --- Qt 5.15.x msvc2019_64
 if (-not $QtDir) {
