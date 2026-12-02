@@ -191,6 +191,10 @@ def inno_patches():
         ("desktop-apps/package/inno/_code.iss",
          "type\n  WPARAM = UINT_PTR;\n  LPARAM = INT_PTR;\n  LRESULT = INT_PTR;\n",
          "#if Ver < EncodeVer(7,0,0)\ntype\n  WPARAM = UINT_PTR;\n  LPARAM = INT_PTR;\n  LRESULT = INT_PTR;\n#endif\n"),
+        # Ham dung cho {code:...} phai co dang function X(Param: string): string. Inno 6 bo qua, Inno 7 bao
+        # "Invalid prototype for 'getPosixTime'".
+        ("desktop-apps/package/inno/_code.iss",
+         "function getPosixTime: string;\n", "function getPosixTime(Param: string): string;\n"),
         # Bat day du tinh nang nhu ban ONLYOFFICE (tieng Anh mac dinh, lien ket DOCXF, giao thuc oo-office)
         ("desktop-apps/package/make_inno.ps1",
          'if ($CompanyName -eq "onlyoffice") {',

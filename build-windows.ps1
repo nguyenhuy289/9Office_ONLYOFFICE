@@ -19,6 +19,7 @@
     -Steps  fetch,brand,make,package (mac dinh tat ca)
     -Work   thu muc chua ma nguon ONLYOFFICE tai ve (KHONG co dau cach, KHONG nam trong Google Drive)
     -QtDir  thu muc Qt, vd C:\Qt\5.15.2
+    -InnoDir  chon ban Inno Setup cu the (mac dinh: ban moi nhat tim thay)
     -CheckOnly  chi kiem tra cong cu, khong build
 #>
 param(
@@ -26,6 +27,7 @@ param(
     [string]$VsVersion = "2019",
     [string]$Steps = "fetch,brand,make,package",
     [string]$Work = "",
+    [string]$InnoDir = "",
     [switch]$CheckOnly
 )
 
@@ -153,6 +155,10 @@ if ($Steps -like "*package*") {
     }
     function InnoVer($v) { try { [version](("$v" -replace '[^0-9.].*$', '').Trim('.')) } catch { [version]"0.0" } }
     $best = $cands | Sort-Object { InnoVer $_.Ver } -Descending | Select-Object -First 1
+    if ($InnoDir) {   # chi dinh ban Inno cu the, vd -InnoDir "C:\Program Files (x86)\Inno Setup 6"
+        $best = $cands | Where-Object { $_.Path -eq $InnoDir.TrimEnd('\') } | Select-Object -First 1
+        if (-not $best -and (Test-Path "$InnoDir\ISCC.exe")) { $best = [pscustomobject]@{ Path = $InnoDir.TrimEnd('\'); Ver = "6.6" } }
+    }
     if (-not $best) {
         Fail "Inno Setup 6.6+ hoac 7  ->  https://jrsoftware.org/isdl.php"
     } elseif ((InnoVer $best.Ver) -lt [version]"6.6") {
