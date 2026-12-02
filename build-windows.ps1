@@ -113,6 +113,13 @@ if ($vs) { Ok "Visual Studio 2019: $vs" } else {
     Fail "Visual Studio 2019 Community + workload 'Desktop development with C++'  ->  winget install --id Microsoft.VisualStudio.2019.Community -e --override `"--add Microsoft.VisualStudio.Workload.NativeDesktop --add Microsoft.VisualStudio.Component.Windows10SDK.19041 --includeRecommended --passive --norestart`""
 }
 
+# --- CMake (libheif build bang cmake ngoai moi truong VS). Khong co trong PATH thi muon ban di kem VS 2019.
+if (-not (Get-Command cmake -ErrorAction SilentlyContinue) -and $vs) {
+    $vsCmake = "$vs\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin"
+    if (Test-Path "$vsCmake\cmake.exe") { $env:Path = "$vsCmake;$env:Path" }
+}
+if (Get-Command cmake -ErrorAction SilentlyContinue) { Ok "CMake: $((Get-Command cmake).Source)" } else { Fail "CMake  ->  https://cmake.org/download/ (ban Windows x64 Installer, chon 'Add CMake to the system PATH')" }
+
 # --- Qt 5.15.x msvc2019_64
 if (-not $QtDir) {
     $cand = Get-ChildItem "$env:SystemDrive\Qt" -Directory -Filter "5.15*" -ErrorAction SilentlyContinue |

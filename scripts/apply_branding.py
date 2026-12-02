@@ -142,6 +142,12 @@ def build_tools_patches():
          '    base.replaceInFile("v8/build/vs_toolchain.py", replace_src, replace_dst)\n',
          '    base.replaceInFile("v8/build/vs_toolchain.py", replace_src, replace_dst)\n'
          + V8_DLL_FIX),
+        # Chi build thu vien v8_monolith (ONLYOFFICE chi can file nay + v8_wrappers).
+        # Build ca cay V8 thi keo theo d8, test va buoc chep cdb.exe tu Debugging Tools -> loi tren may
+        # khong cai Debugging Tools, va ton them thoi gian.
+        ("build_tools/scripts/core_common/modules/v8_89.py",
+         '  base.cmd("ninja", ["-C", directory_out])\n',
+         '  base.cmd("ninja", ["-C", directory_out, "v8_monolith"])  # 9OFFICE-BRANDING: chi build lib can dung\n'),
     ]
 
 
