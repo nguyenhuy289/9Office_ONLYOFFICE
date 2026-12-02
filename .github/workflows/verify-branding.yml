@@ -1,0 +1,44 @@
+name: Kiem tra branding 9Office
+
+# Tai 3 repo ONLYOFFICE dung tag va chay apply_branding.py.
+# Neu upstream doi ma nguon lam patch khong con khop, job nay se bao do.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Doc tag upstream
+        id: tag
+        run: echo "tag=$(python3 -c 'import json;print(json.load(open("branding/branding.json"))["upstream_tag"])')" >> "$GITHUB_OUTPUT"
+
+      - name: Clone ONLYOFFICE ${{ steps.tag.outputs.tag }}
+        run: |
+          mkdir -p work
+          for r in build_tools desktop-apps web-apps; do
+            git clone -q --depth 1 --branch "${{ steps.tag.outputs.tag }}" "https://github.com/ONLYOFFICE/$r" "work/$r"
+          done
+
+      - name: Ap branding
+        run: python3 scripts/apply_branding.py --work work
+
+      - name: Chay lai (phai idempotent) va kiem tra
+        run: |
+          python3 scripts/apply_branding.py --work work
+          python3 scripts/apply_branding.py --work work --check
+
+      - name: Kiem tra cu phap JS / C++
+        run: |
+          node --check work/web-apps/apps/common/main/lib/view/About.js
+          printf '#define COPYRIGHT_YEAR 2026\n#define RC_COMPILE_FLAG\n#include "version.h"\nint main(){return sizeof(ABOUT_COPYRIGHT_STR)>1?0:1;}\n' > t.cpp
+          g++ -I work/desktop-apps/win-linux/src t.cpp -o t && ./t
+
+      - name: Tom tat thay doi
+        run: |
+          for r in build_tools desktop-apps web-apps; do echo "== $r"; git -C "work/$r" status --short | head -40; done

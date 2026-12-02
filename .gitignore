@@ -1,0 +1,5 @@
+# ma nguon ONLYOFFICE tai ve va ket qua build
+/work/
+/dist/
+__pycache__/
+*.pyc

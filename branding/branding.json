@@ -1,0 +1,57 @@
+{
+  "_ghi_chu": "Cau hinh thuong hieu 9Office. Sua o day roi chay lai: python branding/tools/make_assets.py (neu doi mau/ten) va scripts/apply_branding.py.",
+
+  "upstream_tag": "v9.4.1.22",
+
+  "product": {
+    "name": "9Office",
+    "name_long": "9Office Desktop",
+    "tagline_vi": "Soạn thảo văn bản · Bảng tính · Trình chiếu · PDF"
+  },
+
+  "company": {
+    "name_vi": "Công ty TNHH Tổng hợp Ngọc Mỹ Kim",
+    "name_ascii": "Ngoc My Kim Co., Ltd.",
+    "address_vi": "30 Bình An 7, Phường Hòa Cường, TP Đà Nẵng, Việt Nam",
+    "website": "https://9pos.vn",
+    "email": "",
+    "phone": ""
+  },
+
+  "source_url": "https://github.com/nguyenhuy289/9Office_ONLYOFFICE",
+
+  "modification": {
+    "first_modified": "2026-12-02",
+    "notice_en": "9Office is a modified version of ONLYOFFICE Desktop Editors, originally developed by Ascensio System SIA. Modified by Ngoc My Kim Co., Ltd. since 2026-12-02. ONLYOFFICE is a trademark of Ascensio System SIA.",
+    "notice_vi": "9Office là bản đã sửa đổi của ONLYOFFICE Desktop Editors do Ascensio System SIA phát triển gốc. Công ty TNHH Tổng hợp Ngọc Mỹ Kim sửa đổi từ ngày 02/12/2026. ONLYOFFICE là nhãn hiệu của Ascensio System SIA."
+  },
+
+  "app_ids": {
+    "data_dir_windows": "9Office/DesktopEditors",
+    "data_dir_linux": "9office/desktopeditors",
+    "registry_group": "9Office",
+    "uninstall_key": "9Office Desktop",
+    "mutex": "NINEOFFICE",
+    "app_user_model_id": "NMK.9Office.1",
+    "assoc_prog_id": "NMK9Office.Editors",
+    "assoc_prefix": "NMK9O",
+    "install_company_dir": "9Office",
+    "install_product_dir": "DesktopEditors"
+  },
+
+  "colors": {
+    "gradient_start": "#A35BFF",
+    "gradient_end": "#6420D6",
+    "text_on_light": "#3B2A63",
+    "text_on_dark": "#FFFFFF",
+    "muted_on_light": "#6B6680",
+    "accent_soft": "#EDE3FF"
+  },
+
+  "fonts": {
+    "mark": "/usr/share/fonts/truetype/google-fonts/Poppins-Bold.ttf",
+    "wordmark": "/usr/share/fonts/truetype/google-fonts/Poppins-Medium.ttf",
+    "text": "/usr/share/fonts/opentype/inter/Inter-Medium.otf",
+    "text_regular": "/usr/share/fonts/opentype/inter/Inter-Regular.otf"
+  }
+}
