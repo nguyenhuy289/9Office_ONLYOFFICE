@@ -31,6 +31,11 @@ param(
 
 $ErrorActionPreference = "Stop"
 $here = $PSScriptRoot
+
+# Nap lai PATH tu registry: vua cai cong cu xong (Perl, Python, Node...) cua so cu van giu PATH cu
+$env:Path = @([Environment]::GetEnvironmentVariable("Path", "Machine"),
+              [Environment]::GetEnvironmentVariable("Path", "User"),
+              $env:Path) -join ";"
 $bad = 0
 
 function Ok($msg)   { Write-Host "  [OK]   $msg" -ForegroundColor Green }
@@ -80,7 +85,13 @@ if ($pyExe) {
     Fail "Python 3.11 (V8 khong chay voi Python 3.12+)  ->  https://www.python.org/ftp/python/3.11.9/python-3.11.9-amd64.exe (giu Python ban moi cung duoc, script tu chon 3.11)"
 }
 
-if (Get-Command perl -ErrorAction SilentlyContinue) { Ok "Perl: $((Get-Command perl).Source)" } else { Fail "Perl (OpenSSL can)  ->  https://strawberryperl.com" }
+if (-not (Get-Command perl -ErrorAction SilentlyContinue)) {
+    # Strawberry Perl cai mac dinh vao C:\Strawberry nhung co khi chua vao PATH
+    foreach ($d in "$env:SystemDrive\Strawberry\perl\bin", "${env:ProgramFiles}\Strawberry\perl\bin", "$env:SystemDrive\Perl64\bin") {
+        if (Test-Path "$d\perl.exe") { $env:Path = "$d;$env:Path"; break }
+    }
+}
+if (Get-Command perl -ErrorAction SilentlyContinue) { Ok "Perl: $((Get-Command perl).Source)" } else { Fail "Perl (OpenSSL can)  ->  https://strawberryperl.com (khong thay perl.exe trong PATH va C:\Strawberry\perl\bin)" }
 
 if (Get-Command node -ErrorAction SilentlyContinue) {
     $nv = (node --version).Trim()
