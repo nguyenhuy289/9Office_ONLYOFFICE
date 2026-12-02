@@ -186,6 +186,11 @@ def inno_patches():
          '#if Ver < EncodeVer(6,0,0) & ARCH == "x64"', '#if Ver < EncodeVer(6,3,0) & ARCH == "x64"'),
         ("desktop-apps/package/inno/common.iss",
          '#elif Ver >= EncodeVer(6,0,0) & ARCH == "x64"', '#elif Ver >= EncodeVer(6,3,0) & ARCH == "x64"'),
+        # Inno Setup 7 da co san kieu WPARAM/LPARAM/LRESULT -> "Duplicate identifier 'WPARAM'".
+        # Chi khai bao khi build bang Inno 6.x.
+        ("desktop-apps/package/inno/_code.iss",
+         "type\n  WPARAM = UINT_PTR;\n  LPARAM = INT_PTR;\n  LRESULT = INT_PTR;\n",
+         "#if Ver < EncodeVer(7,0,0)\ntype\n  WPARAM = UINT_PTR;\n  LPARAM = INT_PTR;\n  LRESULT = INT_PTR;\n#endif\n"),
         # Bat day du tinh nang nhu ban ONLYOFFICE (tieng Anh mac dinh, lien ket DOCXF, giao thuc oo-office)
         ("desktop-apps/package/make_inno.ps1",
          'if ($CompanyName -eq "onlyoffice") {',
