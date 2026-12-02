@@ -145,6 +145,15 @@ def build_tools_patches():
         # Chi build thu vien v8_monolith (ONLYOFFICE chi can file nay + v8_wrappers).
         # Build ca cay V8 thi keo theo d8, test va buoc chep cdb.exe tu Debugging Tools -> loi tren may
         # khong cai Debugging Tools, va ton them thoi gian.
+        # build_tools goi thang "./make.py" -> Windows mo file theo lien ket .py (VS Code, Notepad...)
+        # thay vi chay Python, tra ve 0 nen bo qua im lang: brotli/harfbuzz khong duoc tai ve,
+        # den luc build freetype moi loi "Cannot open include file: 'brotli/decode.h'".
+        ("build_tools/scripts/core_common/modules/oo_brotli.py",
+         '  base.cmd_in_dir(base.get_script_dir() + "/../../core/Common/3dParty/brotli", "./make.py")\n',
+         '  base.cmd_in_dir(base.get_script_dir() + "/../../core/Common/3dParty/brotli", sys.executable, ["./make.py"])  # 9OFFICE-BRANDING\n'),
+        ("build_tools/scripts/core_common/modules/harfbuzz.py",
+         '  base.cmd_in_dir(base.get_script_dir() + "/../../core/Common/3dParty/harfbuzz", "./make.py")\n',
+         '  base.cmd_in_dir(base.get_script_dir() + "/../../core/Common/3dParty/harfbuzz", sys.executable, ["./make.py"])  # 9OFFICE-BRANDING\n'),
         ("build_tools/scripts/core_common/modules/v8_89.py",
          '  base.cmd("ninja", ["-C", directory_out])\n',
          '  base.cmd("ninja", ["-C", directory_out, "v8_monolith"])  # 9OFFICE-BRANDING: chi build lib can dung\n'),
