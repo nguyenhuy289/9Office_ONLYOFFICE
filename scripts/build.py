@@ -58,10 +58,32 @@ def configure(bt, a, update):
     run(args, cwd=bt)
 
 
+def windows_prechecks(work):
+    """Loi da gap khi build tren Windows - kiem tra truoc cho do mat thoi gian."""
+    # V8 8.9 (build/vs_toolchain.py) dung module 'pipes'/'distutils' da bi xoa tu Python 3.12/3.13
+    if sys.version_info >= (3, 12):
+        sys.exit("Python %d.%d qua moi: V8 cua ONLYOFFICE can Python 3.8-3.11.\n"
+                 "Cai Python 3.11.9: https://www.python.org/ftp/python/3.11.9/python-3.11.9-amd64.exe\n"
+                 "roi chay lai build-windows.ps1 (script tu chon Python 3.11 qua lenh 'py -3.11')."
+                 % sys.version_info[:2])
+    # OpenSSL can Perl (perl Configure VC-WIN64A ...)
+    if not shutil.which("perl"):
+        sys.exit("Thieu Perl (OpenSSL can 'perl Configure'). Cai Strawberry Perl: https://strawberryperl.com\n"
+                 "roi mo PowerShell moi va chay lai.")
+    # Lan build truoc that bai o OpenSSL van de lai thu muc build/win_64 rong -> build_tools tuong da xong, bo qua.
+    ossl = os.path.join(work, "core", "Common", "3dParty", "openssl", "build", "win_64")
+    if os.path.isdir(ossl) and not os.path.isfile(os.path.join(ossl, "lib", "libcrypto.lib")):
+        print("Xoa ban OpenSSL build do dang: " + ossl)
+        shutil.rmtree(ossl, ignore_errors=True)
+
+
 def branding_env():
     """Bien moi truong cho web-apps (Gruntfile.js doc cac bien nay khi build JS)."""
     p, co = CFG["product"], CFG["company"]
     env = dict(os.environ)
+    # gn/V8 goi "python" theo PATH: dat dung Python dang chay build len dau PATH
+    pydir = os.path.dirname(PY)
+    env["PATH"] = os.pathsep.join([pydir, os.path.join(pydir, "Scripts"), env.get("PATH", "")])
     site = co["website"].rstrip("/")
     env.update({
         "SYSTEM_ENCODING": "utf8",                     # giu nguyen tieng Viet khi build tren Windows
@@ -126,6 +148,8 @@ def main():
             run([PY, "automate.py", "desktop", "--branch=tags/" + TAG, "--update=0", "--clean=0"],
                 cwd=os.path.join(bt, "tools", "linux"), env=branding_env())
         else:
+            if IS_WIN:
+                windows_prechecks(work)
             configure(bt, a, update=False)
             run([PY, "make.py"], cwd=bt, env=branding_env())
         print("\nBan build: %s" % out_dir(bt, a))

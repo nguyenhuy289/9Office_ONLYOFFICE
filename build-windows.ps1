@@ -8,7 +8,7 @@
     powershell -ExecutionPolicy Bypass -File .\build-windows.ps1
 
   Can cai truoc (mot lan):
-    - Git, Python 3.10+ (tick "Add to PATH")
+    - Git, Python 3.11 (V8 khong chay voi Python 3.12+), Strawberry Perl
     - Node.js 18+  va  npm install -g grunt-cli
     - Visual Studio 2019 (Desktop development with C++, Windows 10 SDK 10.0.19041)
     - Qt 5.15.2 ban "MSVC 2019 64-bit"  (vd C:\Qt\5.15.2\msvc2019_64)
@@ -60,12 +60,27 @@ if ($free -lt 60) { Fail "O $($drive): chi con $free GB trong, can >= 60 GB (doi
 # --- Git, Python, Node
 if (Get-Command git -ErrorAction SilentlyContinue) { Ok "Git: $((git --version) -replace 'git version ','')" } else { Fail "Git  ->  https://git-scm.com/download/win" }
 
-$pyOk = $false
-if (Get-Command python -ErrorAction SilentlyContinue) {
-    try { $pv = (& python --version 2>&1) | Out-String } catch { $pv = "" }
-    if ($pv -match "Python 3\.(\d+)" -and [int]$Matches[1] -ge 8) { Ok "Python: $($pv.Trim())"; $pyOk = $true }
+# V8 cua ONLYOFFICE can Python 3.8-3.11 (3.12+ da xoa module pipes/distutils). Uu tien 'py -3.11'.
+$pyExe = $null
+if (Get-Command py -ErrorAction SilentlyContinue) {
+    foreach ($v in "3.11", "3.10", "3.9") {
+        try { $p = (& py "-$v" -c "import sys; print(sys.executable)" 2>$null) } catch { $p = $null }
+        if ($p -and (Test-Path $p)) { $pyExe = $p.Trim(); break }
+    }
 }
-if (-not $pyOk) { Fail "Python 3  ->  https://www.python.org/downloads/windows/ (tick 'Add python.exe to PATH'; tat alias Microsoft Store neu co)" }
+if (-not $pyExe -and (Get-Command python -ErrorAction SilentlyContinue)) {
+    try { $pv = (& python -c "import sys; print('%d.%d' % sys.version_info[:2]); print(sys.executable)" 2>$null) } catch { $pv = @() }
+    if ($pv.Count -ge 2 -and $pv[0] -match "^3\.(8|9|10|11)$") { $pyExe = $pv[1].Trim() }
+}
+if ($pyExe) {
+    Ok "Python: $pyExe"
+    $pyDir = Split-Path $pyExe
+    $env:Path = "$pyDir;$pyDir\Scripts;$env:Path"   # gn/V8 goi 'python' theo PATH
+} else {
+    Fail "Python 3.11 (V8 khong chay voi Python 3.12+)  ->  https://www.python.org/ftp/python/3.11.9/python-3.11.9-amd64.exe (giu Python ban moi cung duoc, script tu chon 3.11)"
+}
+
+if (Get-Command perl -ErrorAction SilentlyContinue) { Ok "Perl: $((Get-Command perl).Source)" } else { Fail "Perl (OpenSSL can)  ->  https://strawberryperl.com" }
 
 if (Get-Command node -ErrorAction SilentlyContinue) {
     $nv = (node --version).Trim()
@@ -118,6 +133,6 @@ if ($CheckOnly) { exit 0 }
 
 Write-Host "Bat dau build: steps=$Steps  work=$Work" -ForegroundColor Cyan
 Write-Host "(lan dau: tai ~10 GB ma nguon + bien dich, mat vai gio)`n"
-& python "$here\scripts\build.py" --work "$Work" --steps $Steps --qt-dir "$QtDir" --vs-version $VsVersion
+& $pyExe "$here\scripts\build.py" --work "$Work" --steps $Steps --qt-dir "$QtDir" --vs-version $VsVersion
 if ($LastExitCode -ne 0) { Write-Host "`nBuild loi (ma $LastExitCode). Gui anh/log dong loi cuoi cho Claude." -ForegroundColor Red; exit $LastExitCode }
 Write-Host "`nXong. Bo cai nam trong: $here\dist" -ForegroundColor Green

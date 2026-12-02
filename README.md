@@ -34,7 +34,7 @@ build-linux.sh                build bản chạy thử trên Ubuntu
 
 Cài một lần:
 
-- Git, Python 3.10+ (tick "Add to PATH")
+- Git, **Python 3.11** (V8 không chạy với Python 3.12 trở lên; giữ bản Python mới cũng được, script tự chọn 3.11) và Strawberry Perl (OpenSSL cần)
 - Node.js 18+, rồi chạy `npm install -g grunt-cli`
 - Visual Studio 2019, workload "Desktop development with C++" và Windows 10 SDK 10.0.19041
 - Qt 5.15.2, bản "MSVC 2019 64-bit" (mặc định `C:\Qt\5.15.2`)
