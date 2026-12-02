@@ -6,6 +6,7 @@
   "product": {
     "name": "9Office",
     "name_long": "9Office Desktop",
+    "installer_name": "9Office_Setup.exe",
     "tagline_vi": "Soạn thảo văn bản · Bảng tính · Trình chiếu · PDF"
   },
 

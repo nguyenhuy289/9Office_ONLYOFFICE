@@ -165,16 +165,19 @@ def main():
             run(ps + [os.path.join(pkg, "make_inno.ps1")] + common, cwd=pkg)
             dist = os.path.join(ROOT, "dist")
             os.makedirs(dist, exist_ok=True)
-            n = 0
-            for d in (os.path.join(pkg, "inno"), pkg):   # Inno ghi bo cai vao package/inno
+            # Inno ghi bo cai vao package/inno voi ten 9Office-DesktopEditors-<phien ban>-x64.exe
+            found = []
+            for d in (os.path.join(pkg, "inno"), pkg):
                 for f in os.listdir(d):
                     if f.lower().endswith(".exe") and f.startswith(CFG["product"]["name"]):
-                        shutil.copy2(os.path.join(d, f), dist)
-                        print("Bo cai: " + os.path.join(dist, f))
-                        n += 1
-            if not n:
+                        found.append(os.path.join(d, f))
+            if not found:
                 print("Canh bao: khong thay file .exe trong %s" % pkg)
-
+            else:
+                newest = max(found, key=os.path.getmtime)
+                dst = os.path.join(dist, CFG["product"].get("installer_name", "9Office_Setup.exe"))
+                shutil.copy2(newest, dst)
+                print("\nBo cai: %s  (phien ban %s)" % (dst, VER))
 
 if __name__ == "__main__":
     main()
